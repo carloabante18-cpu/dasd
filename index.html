@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <svg class="w-8 h-8 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                    <h1 class="text-xl font-semibold text-gray-900">Attendance Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-500" id="currentTime"></span>
+                    <button class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                        Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Video Section -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-4">Camera Feed</h2>
+                        
+                        <!-- Video Container -->
+                        <div class="relative bg-black rounded-lg overflow-hidden mb-4" style="aspect-ratio: 16/9;">
+                            <!-- CCTV Header Overlay -->
+                            <div class="absolute top-0 left-0 right-0 bg-black bg-opacity-75 text-white p-2 z-20">
+                                <div class="flex justify-between items-center">
+                                    <div class="flex items-center space-x-4">
+                                        <div class="flex items-center">
+                                            <div class="w-2 h-2 bg-red-600 rounded-full animate-pulse mr-2"></div>
+                                            <span class="text-xs font-mono font-bold">LIVE</span>
+                                        </div>
+                                        <div class="text-xs font-mono">
+                                            CAM-01
+                                        </div>
+                                    </div>
+                                    <div class="text-xs font-mono" id="cctvSystemTime">
+                                        00:00:00
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <video id="webcam" class="w-full h-full object-cover" autoplay playsinline></video>
+                            <canvas id="overlay" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
+                            
+                            <!-- CCTV Grid Overlay -->
+                            <div class="cctv-grid"></div>
+                            
+                            <!-- Scanning Line Effect -->
+                            <div class="scanline"></div>
+                            
+                            <!-- Recording Indicator -->
+                            <div id="recordingIndicator" class="recording-indicator hidden">
+                                <div class="recording-dot"></div>
+                                <span>REC</span>
+                            </div>
+                            
+                            <!-- Camera Status Overlay -->
+                            <div id="cameraStatus" class="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                                Camera Off
+                            </div>
+                            
+                            <!-- Detection Info -->
+                            <div id="detectionInfo" class="absolute top-4 right-4 bg-black bg-opacity-75 text-white px-3 py-2 rounded-lg text-sm hidden detection-info">
+                                <div id="detectedName" class="font-semibold"></div>
+                                <div id="detectionConfidence" class="text-xs text-gray-300"></div>
+                                <div class="confidence-meter mt-1">
+                                    <div id="confidenceFill" class="confidence-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Capture Button -->
+                        <div class="flex justify-center space-x-4">
+                            <button id="startCamera" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                <span>Start Camera</span>
+                            </button>
+                            
+                            <button id="captureBtn" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                <span>Capture</span>
+                            </button>
+                        </div>
+
+                        <!-- Captured Image Preview -->
+                        <div id="capturedImageContainer" class="mt-4 hidden">
+                            <h3 class="text-sm font-medium text-gray-700 mb-2">Captured Image</h3>
+                            <div class="border-2 border-gray-200 rounded-lg overflow-hidden">
+                                <img id="capturedImage" class="w-full h-auto" alt="Captured">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Person Registration Section -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden mt-6">
+                    <div class="p-6">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-4">Register New Person</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Upload Section -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Upload Photo</label>
+                                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                                    <input type="file" id="imageUpload" accept="image/*" class="hidden">
+                                    <label for="imageUpload" class="cursor-pointer">
+                                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                        </svg>
+                                        <p class="mt-2 text-sm text-gray-600">Click to upload photo</p>
+                                        <p class="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                                    </label>
+                                </div>
+                                <div id="uploadedImagePreview" class="mt-4 hidden">
+                                    <img id="uploadedImage" class="w-full h-48 object-cover rounded-lg" alt="Uploaded">
+                                </div>
+                            </div>
+                            
+                            <!-- Registration Form -->
+                            <div>
+                                <label for="personName" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                                <input type="text" id="personName" placeholder="Enter full name (e.g., Carlo Abante)" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                
+                                <button id="registerPersonBtn" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                    <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                                    </svg>
+                                    Register Person
+                                </button>
+                                
+                                <div id="registrationStatus" class="mt-2 text-sm hidden"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Registered Persons Form -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden mt-6">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-semibold text-gray-900">All Registered Persons</h2>
+                            <span id="totalRegisteredCount" class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">0</span>
+                        </div>
+                        
+                        <!-- Filter Options -->
+                        <div class="mb-4 flex flex-wrap gap-2">
+                            <button class="filter-btn active px-3 py-1 text-sm rounded-full bg-blue-100 text-blue-800" data-filter="all">
+                                All Persons
+                            </button>
+                            <button class="filter-btn px-3 py-1 text-sm rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200" data-filter="recent">
+                                Recently Registered
+                            </button>
+                            <button class="filter-btn px-3 py-1 text-sm rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200" data-filter="matched">
+                                Recently Matched
+                            </button>
+                        </div>
+
+                        <!-- Persons List -->
+                        <div id="allPersonsList" class="space-y-3 max-h-96 overflow-y-auto">
+                            <!-- Persons will be populated here -->
+                        </div>
+
+                        <!-- Empty State -->
+                        <div id="noPersonsRegisteredMessage" class="text-center py-12 text-gray-500">
+                            <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            <p class="mt-4 text-lg font-medium">No registered persons yet</p>
+                            <p class="text-sm text-gray-400 mt-2">Upload photos and register people to see them here</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="flex items-center">
+                            <div class="bg-green-100 rounded-full p-3 mr-4">
+                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Present Today</p>
+                                <p class="text-2xl font-semibold text-gray-900">24</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="flex items-center">
+                            <div class="bg-yellow-100 rounded-full p-3 mr-4">
+                                <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Late Today</p>
+                                <p class="text-2xl font-semibold text-gray-900">3</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="flex items-center">
+                            <div class="bg-red-100 rounded-full p-3 mr-4">
+                                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Absent Today</p>
+                                <p class="text-2xl font-semibold text-gray-900">2</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Logs Panel -->
+            <div class="lg:col-span-1">
+                <!-- Registered Persons Section -->
+                <div class="bg-white rounded-lg shadow-md mb-6">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-semibold text-gray-900">Registered Persons</h2>
+                            <span id="registeredCount" class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">0</span>
+                        </div>
+
+                        <!-- Search Bar -->
+                        <div class="mb-4">
+                            <div class="relative">
+                                <input type="text" id="searchPerson" placeholder="Search by name..." 
+                                       class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm">
+                                <svg class="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Persons Grid -->
+                        <div id="personsGrid" class="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto">
+                            <!-- Persons will be populated here -->
+                        </div>
+
+                        <!-- Empty State -->
+                        <div id="noPersonsMessage" class="text-center py-8 text-gray-500">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            <p class="mt-2 text-sm">No registered persons yet</p>
+                            <p class="text-xs text-gray-400">Upload photos to register people</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Logs -->
+                <div class="bg-white rounded-lg shadow-md">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-semibold text-gray-900">Recent Logs</h2>
+                            <button class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                                View All
+                            </button>
+                        </div>
+
+                        <!-- Logs Table -->
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider py-3">Name</th>
+                                        <th class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider py-3">Time-in</th>
+                                        <th class="text-left text-xs font-medium text-gray-500 uppercase tracking-wider py-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logsTableBody" class="divide-y divide-gray-200">
+                                    <!-- Logs will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Refresh Button -->
+                        <div class="mt-4">
+                            <button id="refreshLogs" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                <span>Refresh Logs</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
